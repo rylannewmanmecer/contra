@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contra Style Arcade Game</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+  font-family: Arial, sans-serif;
+}
+canvas {
+  display: block;
+  background: linear-gradient(#111, #222);
+}
+
+/* Mobile Controls */
+.controls {
+  position: fixed;
+  bottom: 10px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+.btn {
+  width: 60px;
+  height: 60px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+  user-select: none;
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="controls">
+  <div>
+    <div class="btn" id="left">◀</div>
+    <div class="btn" id="right">▶</div>
+  </div>
+  <div class="btn" id="shoot">●</div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {
+  x: 50,
+  y: canvas.height - 100,
+  width: 40,
+  height: 40,
+  speed: 5
+};
+
+let bullets = [];
+let enemies = [];
+
+let keys = {};
+
+// Keyboard
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+// Mobile controls
+function bindButton(id, action) {
+  const el = document.getElementById(id);
+  el.addEventListener("touchstart", e => { e.preventDefault(); action(true); });
+  el.addEventListener("touchend", e => { e.preventDefault(); action(false); });
+}
+
+bindButton("left", val => keys["ArrowLeft"] = val);
+bindButton("right", val => keys["ArrowRight"] = val);
+bindButton("shoot", val => { if (val) shoot(); });
+
+function shoot() {
+  bullets.push({
+    x: player.x + player.width,
+    y: player.y + player.height/2,
+    width: 10,
+    height: 4,
+    speed: 8
+  });
+}
+
+function spawnEnemy() {
+  enemies.push({
+    x: canvas.width,
+    y: Math.random() * (canvas.height - 100),
+    width: 40,
+    height: 40,
+    speed: 2 + Math.random()*2
+  });
+}
+
+setInterval(spawnEnemy, 1500);
+
+function update() {
+  // Movement
+  if (keys["ArrowLeft"]) player.x -= player.speed;
+  if (keys["ArrowRight"]) player.x += player.speed;
+
+  player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+
+  // Bullets
+  bullets.forEach((b, i) => {
+    b.x += b.speed;
+    if (b.x > canvas.width) bullets.splice(i, 1);
+  });
+
+  // Enemies
+  enemies.forEach((e, ei) => {
+    e.x -= e.speed;
+
+    // Collision with bullets
+    bullets.forEach((b, bi) => {
+      if (b.x < e.x + e.width &&
+          b.x + b.width > e.x &&
+          b.y < e.y + e.height &&
+          b.y + b.height > e.y) {
+        enemies.splice(ei, 1);
+        bullets.splice(bi, 1);
+      }
+    });
+
+    if (e.x < -50) enemies.splice(ei, 1);
+  });
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Player
+  ctx.fillStyle = "lime";
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  // Bullets
+  ctx.fillStyle = "yellow";
+  bullets.forEach(b => ctx.fillRect(b.x, b.y, b.width, b.height));
+
+  // Enemies
+  ctx.fillStyle = "red";
+  enemies.forEach(e => ctx.fillRect(e.x, e.y, e.width, e.height));
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+// Resize support
+window.addEventListener("resize", () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
